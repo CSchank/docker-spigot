@@ -6,6 +6,20 @@
 # (c) 2021 nimmis <kjell.havneskold@gmail.com>
 #
 ###########################################################
+
+function set_java_27 () {
+  if ! [ -d /usr/lib/jvm/jdk-21* ]; then
+    echo "Downloading JDK 1.27"
+    curl -L https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-debugimage_x64_alpine-linux_hotspot_27.0.1.1_4.tar.gz  | tar xz -C /usr/lib/jvm
+  fi
+
+  echo "set java version to 27"
+  rm -f /usr/lib/jvm/default-jvm
+  ln -s /usr/lib/jvm/jdk-27* /usr/lib/jvm/default-jvm
+
+}
+
+
 function set_java_21 () {
   if ! [ -d /usr/lib/jvm/jdk-21* ]; then
     echo "Downloading JDK 1.21"
