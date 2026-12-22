@@ -47,7 +47,7 @@ function load_java() {
       ;;
 
     *)
-      /usr/local/bin/set_java_ver 21
+      /usr/local/bin/set_java_ver 27
       ;;
 
   esac
