@@ -17,7 +17,7 @@ if [ "${SPIGOT_VER}x" = "x" ]; then
   echo "No mc version defined"
   if [ -L ${SPIGOT_HOME}/spigot.jar ]; then
 	  echo "defined version"
-	  mc_ver=$(ls -l /$SPIGOT_HOME/spigot.jar | grep -Po '(?<=spigot-)\d.\d*')
+	  mc_ver=$(readlink $SPIGOT_HOME/spigot.jar | grep -Po '(?<=spigot-).+(?=\.jar$)')
 	  echo "found version $mc_ver"
 	  echo "SPIGOT_VER=$mc_ver" > /etc/mc_current
 	  /usr/local/bin/set_mc_ver $mc_ver

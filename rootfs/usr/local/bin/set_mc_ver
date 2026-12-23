@@ -12,52 +12,48 @@ if [ $# -eq 0 ]; then
   exit 1
 fi
 
-# fucntion to load correct java version
+# Java version needed to build and run a minecraft version.
+#
+# 1. Spigot's version metadata lists the class file versions it supports
+#    (javaVersions: [min, max]); class version - 44 = java major version.
+# 2. Otherwise Mojang's version manifest (javaVersion.majorVersion).
+# 3. Otherwise java 8 (old versions without metadata, e.g. 1.8).
+
+function java_for_mc() {
+  local ver=$1 cls url major
+
+  cls=$(curl -fsSL "https://hub.spigotmc.org/versions/$ver.json" 2>/dev/null | jq -r '.javaVersions[0] // empty' 2>/dev/null)
+  if [[ "$cls" =~ ^[0-9]+$ ]]; then
+    echo $((cls - 44))
+    return
+  fi
+
+  if [ "$ver" != "latest" ]; then
+    url=$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json 2>/dev/null |
+          jq -r --arg v "$ver" '.versions[] | select(.id == $v) | .url' 2>/dev/null)
+    if [ -n "$url" ]; then
+      major=$(curl -fsSL "$url" 2>/dev/null | jq -r '.javaVersion.majorVersion // empty' 2>/dev/null)
+      if [[ "$major" =~ ^[0-9]+$ ]]; then
+        echo "$major"
+        return
+      fi
+    fi
+  fi
+
+  echo 8
+}
 
 function load_java() {
-
-  case "$1" in
-
-    1.20.[1-4])
-      /usr/local/bin/set_java_ver 20
-      ;;
-
-    latest | 1.2?.*)
-      /usr/local/bin/set_java_ver 21
-      ;;
-
-    1.19*)
-      /usr/local/bin/set_java_ver 18
-      ;;
-
-    1.18*)
-      /usr/local/bin/set_java_ver 17
-      ;;
-
-    1.17*)
-      /usr/local/bin/set_java_ver 16
-
-      ;;
-    1.13*|1.14*|1.15*|1.16*)
-      /usr/local/bin/set_java_ver 11
-      ;;
-
-    1.8*|1.9*|1.10*|1.11*|1.12*)
-      /usr/local/bin/set_java_ver 8
-      ;;
-
-    *)
-      /usr/local/bin/set_java_ver 27
-      ;;
-
-  esac
-
+  local java
+  java=$(java_for_mc "$1")
+  echo "Minecraft $1 uses java $java"
+  /usr/local/bin/set_java_ver "$java"
 }
 
 # get current version of minecraft
 
 if [ -L /$SPIGOT_HOME/spigot.jar ]; then
-  mc_ver=$(ls -l /$SPIGOT_HOME/spigot.jar | grep -Po '(?<=spigot-)\d.\d*')
+  mc_ver=$(readlink $SPIGOT_HOME/spigot.jar | grep -Po '(?<=spigot-).+(?=\.jar$)')
   echo "Current running version is $mc_ver"
 else
   mc_ver=""
@@ -65,7 +61,7 @@ fi
 
 if [ "$1" = "$mc_ver" ]; then
   echo "Alredy running $mc_ver, aborting update"
-  load_java $mc_ver
+  load_java $mc_ver || exit 1
   exit
 fi
 
@@ -79,7 +75,11 @@ if [ $state -eq 0 ]; then
 fi
 
 # set correct java version
-load_java $1
+if ! load_java $1; then
+  echo "Could not set java for $1, aborting update"
+  [ $state -eq 0 ] && /usr/local/bin/mc_start
+  exit 1
+fi
 
 # build
 /usr/local/bin/build_mc_ver $1

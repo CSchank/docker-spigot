@@ -2,16 +2,18 @@
 
 echo "checking $1"
 
-# download current version from monjang
+# include latest as accepted version
+if [ "$1" = "latest" ]; then
+  exit 0
+fi
+
+# download current versions from mojang if missing
 if [ ! -f /etc/mc_versions ]; then
   /usr/local/bin/get_mc_versions
 fi
 
-# include latest as accepted verion
-if [ "$1" = "latest" ]; then
-  exit
-fi
+# return 0 if release version (exact match)
+grep -qFx -- "$1" /etc/mc_versions && exit 0
 
-# return 0 if release version
-cat /etc/mc_versions | grep  -q $1\$
-
+# the cached list may be older than the version, refresh and retry
+/usr/local/bin/get_mc_versions && grep -qFx -- "$1" /etc/mc_versions

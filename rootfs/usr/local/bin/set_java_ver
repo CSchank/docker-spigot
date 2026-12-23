@@ -3,141 +3,67 @@
 #
 # script to download and set default java version
 #
+# Any Eclipse Temurin major version can be used (8, 11, 17,
+# 21, 25, ...). Missing versions are downloaded from the
+# Adoptium API, so no version-specific URLs need updating.
+#
 # (c) 2021 nimmis <kjell.havneskold@gmail.com>
 #
 ###########################################################
 
-function set_java_27 () {
-  if ! [ -d /usr/lib/jvm/jdk-21* ]; then
-    echo "Downloading JDK 1.27"
-    curl -L https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-debugimage_x64_alpine-linux_hotspot_27.0.1.1_4.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
+JVM_DIR=/usr/lib/jvm
 
-  echo "set java version to 27"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-27* /usr/lib/jvm/default-jvm
-
+usage() {
+  echo "set_java_ver <major version>"
+  echo "set the java version for the container, e.g. 8, 11, 17, 21 or 25"
+  exit 1
 }
 
+[[ "$1" =~ ^[0-9]+$ ]] || usage
+want=$1
 
-function set_java_21 () {
-  if ! [ -d /usr/lib/jvm/jdk-21* ]; then
-    echo "Downloading JDK 1.21"
-    curl -L https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.3%2B9/OpenJDK21U-jdk_x64_linux_hotspot_21.0.3_9.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
-
-  echo "set java version to 21"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-21* /usr/lib/jvm/default-jvm
-
+# major version of an installed JDK, read from its release file
+# (JAVA_VERSION="1.8.0_412" -> 8, JAVA_VERSION="21.0.3" -> 21)
+jdk_major() {
+  local v
+  v=$(sed -n 's/^JAVA_VERSION="\(.*\)"/\1/p' "$1/release" 2>/dev/null)
+  v=${v#1.}
+  echo "${v%%[._]*}"
 }
 
-
-function set_java_20 () {
-  if ! [ -d /usr/lib/jvm/jdk-20* ]; then
-    echo "Downloading JDK 1.20"
-    curl -L https://github.com/adoptium/temurin20-binaries/releases/download/jdk-20.0.2%2B9/OpenJDK20U-jdk_x64_linux_hotspot_20.0.2_9.tar.gz  | tar xz -C /usr/lib/jvm
+# look for an already installed JDK of the wanted version
+jdk=""
+for d in "$JVM_DIR"/*/; do
+  d=${d%/}
+  [ -L "$d" ] && continue            # skip the default-jvm link
+  if [ -x "$d/bin/java" ] && [ "$(jdk_major "$d")" = "$want" ]; then
+    jdk=$d
+    break
   fi
+done
 
-  echo "set java version to 20"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-20.0* /usr/lib/jvm/default-jvm
+if [ -z "$jdk" ]; then
+  case "$(uname -m)" in
+    x86_64)        arch=x64 ;;
+    aarch64|arm64) arch=aarch64 ;;
+    *) echo "Unsupported architecture $(uname -m)"; exit 1 ;;
+  esac
 
-}
-
-function set_java_18 () {
-  if ! [ -d /usr/lib/jvm/jdk-18* ]; then
-    echo "Downloading JDK 1.18"
-    curl -L https://github.com/adoptium/temurin18-binaries/releases/download/jdk-18.0.1%2B10/OpenJDK18U-jdk_x64_linux_hotspot_18.0.2.1_1.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
-
-  echo "set java version to 18"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-18* /usr/lib/jvm/default-jvm
-
-}
-
-
-function set_java_17 () {
-  if ! [ -d /usr/lib/jvm/jdk-17* ]; then
-    echo "Downloading JDK 1.17"
-    curl -L https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.1%2B12/OpenJDK17U-jdk_x64_linux_hotspot_17.0.9_9.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
-
-  echo "set java version to 17"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-17* /usr/lib/jvm/default-jvm
-
-}
-
-
-function set_java_16 () {
-  if ! [ -d /usr/lib/jvm/jdk-16* ]; then
-    echo "Downloading JDK 1.16"
-    curl -L https://github.com/adoptium/temurin16-binaries/releases/download/jdk-16.0.2%2B7/OpenJDK16U-jdk_x64_linux_hotspot_16.0.2_7.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
-
-  echo "set java version to 16"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-16* /usr/lib/jvm/default-jvm
-
-}
-
-function set_java_11 () {
-  if ! [ -d /usr/lib/jvm/jdk-11* ]; then
-    echo "Downloading JDK 1.11"
-    curl -L https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.23%2B9/OpenJDK11U-jdk_x64_linux_hotspot_11.0.23_9.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
-
-  echo "set java version to 11"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk-11* /usr/lib/jvm/default-jvm
-
-}
-
-function set_java_8 () {
-  if ! [ -d /usr/lib/jvm/jdk8* ]; then
-    echo "Downloading JDK 1.8"
-    curl -L https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u412-b08/OpenJDK8U-jdk_x64_linux_hotspot_8u412b08.tar.gz  | tar xz -C /usr/lib/jvm
-  fi
-
-  echo "set java version to 8"
-  rm -f /usr/lib/jvm/default-jvm
-  ln -s /usr/lib/jvm/jdk8* /usr/lib/jvm/default-jvm
-
-}
-case "$1" in
-  21)
-    set_java_21
-    ;;
-  20)
-    set_java_20
-    ;;
-  18)
-    set_java_18
-    ;;
-  17)
-    set_java_17
-    ;;
-
-  16)
-    set_java_16
-    ;;
-
-  11)
-    set_java_11
-    ;;
-  8)
-    set_java_8
-    ;;
-
-  *)
-    echo "set_java_ver <version>"
-    echo "set the java version for the container"
-    echo
-    echo "Available versions are 8, 11, 16, 17, 18, 20 and 21"
+  echo "Downloading JDK $want"
+  jdk=$JVM_DIR/temurin-$want
+  tmp=$(mktemp -d "$JVM_DIR/.download.XXXXXX")
+  url="https://api.adoptium.net/v3/binary/latest/$want/ga/linux/$arch/jdk/hotspot/normal/eclipse"
+  if ! curl -fsSL "$url" | tar xz -C "$tmp" --strip-components=1 || [ ! -x "$tmp/bin/java" ]; then
+    echo "Failed to download JDK $want from $url"
+    rm -rf "$tmp"
     exit 1
-  ;;
-esac
+  fi
+  rm -rf "$jdk"
+  mv "$tmp" "$jdk"
+  chmod 755 "$jdk"
+fi
+
+echo "set java version to $want"
+ln -sfn "$jdk" "$JVM_DIR/default-jvm"
 
 exit 0

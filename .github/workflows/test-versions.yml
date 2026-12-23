@@ -1,0 +1,105 @@
+name: Test Minecraft versions
+
+# Builds the image, then for each Minecraft version starts a container,
+# lets it build Spigot with BuildTools and waits for the server to start.
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'Dockerfile'
+      - 'rootfs/**'
+      - '.github/workflows/test-versions.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          tags: spigot-test:ci
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar
+          retention-days: 1
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # one or more versions per java version, plus the edge cases
+          - { mc: '1.8.8',   java: 8 }   # no Spigot java metadata, fallback path
+          - { mc: '1.12.2',  java: 8 }
+          - { mc: '1.16.5',  java: 8 }
+          - { mc: '1.17.1',  java: 16 }
+          - { mc: '1.18.2',  java: 17 }
+          - { mc: '1.20.4',  java: 17 }
+          - { mc: '1.20.6',  java: 21 }
+          - { mc: '1.21.11', java: 21 }
+          - { mc: '26.1',    java: 25 }  # new year-based version numbers
+          - { mc: 'latest',  java: '' }  # java depends on current release
+    name: Minecraft ${{ matrix.mc }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+          path: ${{ runner.temp }}
+
+      - name: Load image
+        run: docker load -i "$RUNNER_TEMP/image.tar"
+
+      - name: Start container
+        run: docker run -d --name mc -e EULA=true -e SPIGOT_VER=${{ matrix.mc }} spigot-test:ci
+
+      - name: Wait for Spigot to build and start
+        run: |
+          for i in $(seq 1 240); do
+            if docker exec mc grep -q 'Done (' /minecraft/output.con 2>/dev/null; then
+              echo "Server started after ~$((i * 10))s"
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' mc)" != "true" ]; then
+              echo "Container exited"
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for server to start"
+          exit 1
+
+      - name: Check java version
+        run: |
+          docker exec mc java -version 2>&1 | tee java.txt
+          if [ -n "${{ matrix.java }}" ]; then
+            want=${{ matrix.java }}
+            [ "$want" = 8 ] && pattern='version "1\.8\.' || pattern="version \"$want[.\"]"
+            grep -q "$pattern" java.txt || { echo "Expected java $want"; exit 1; }
+          fi
+
+      - name: Check running version
+        run: |
+          docker exec mc readlink /minecraft/spigot.jar
+          docker exec mc grep -m1 -i 'version' /minecraft/output.con || true
+
+      - name: Show logs
+        if: always()
+        run: |
+          echo "::group::container log"; docker logs mc 2>&1 | tail -200; echo "::endgroup::"
+          echo "::group::server output"; docker exec mc tail -100 /minecraft/output.con 2>&1 || true; echo "::endgroup::"
