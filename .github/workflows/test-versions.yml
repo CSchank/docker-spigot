@@ -70,10 +70,15 @@ jobs:
 
       - name: Wait for Spigot to build and start
         run: |
+          docker logs -f mc 2>&1 &
           for i in $(seq 1 240); do
             if docker exec mc grep -q 'Done (' /minecraft/output.con 2>/dev/null; then
               echo "Server started after ~$((i * 10))s"
               exit 0
+            fi
+            if docker logs mc 2>&1 | grep -E 'BUILD FAILED: spigot|Could not set up spigot'; then
+              echo "Spigot could not be built"
+              exit 1
             fi
             if [ "$(docker inspect -f '{{.State.Running}}' mc)" != "true" ]; then
               echo "Container exited"

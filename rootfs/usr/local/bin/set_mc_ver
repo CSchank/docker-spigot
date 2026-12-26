@@ -59,7 +59,8 @@ else
   mc_ver=""
 fi
 
-if [ "$1" = "$mc_ver" ]; then
+# the link can point to a missing file if an earlier build failed
+if [ "$1" = "$mc_ver" ] && [ -f $SPIGOT_HOME/spigot.jar ]; then
   echo "Alredy running $mc_ver, aborting update"
   load_java $mc_ver || exit 1
   exit
@@ -83,10 +84,17 @@ fi
 
 # build
 /usr/local/bin/build_mc_ver $1
+result=$?
+
+# build failed, go back to the java version of the version still installed
+if [ $result -ne 0 ] && [ -f $SPIGOT_HOME/spigot.jar ]; then
+  echo "Keeping version $mc_ver"
+  [ -n "$mc_ver" ] && load_java $mc_ver
+fi
 
 if [ $state -eq 0 ]; then
-  echo "Minecraft server was running, restarting after version change"
+  echo "Minecraft server was running, restarting"
   /usr/local/bin/mc_start
 fi
 
-exit 0
+exit $result

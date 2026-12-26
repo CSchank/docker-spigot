@@ -1,27 +1,55 @@
 #!/bin/bash
-  
-  # build it if it not exists
-  if [ ! -f $SPIGOT_HOME/spigot-$1.jar ]; then
-    echo "Building spigot version ($1) jar file, be patient"
-    if [ -d /build-mc ]; then
-        rm -Rf /build-mc
-    fi
-    mkdir -p /build-mc
-    wget https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar -O /build-mc/BuildTools.jar
-    HOME=/build-mc
-    export HOME
-    cd $HOME
-    git config --global --unset core.autocrlf
-    java -Xmx1024M -jar BuildTools.jar --rev $1
-    cp /build-mc/spigot-*.jar $SPIGOT_HOME/spigot-$1.jar
-    cd $SPIGOT_HOME/
-    rm -Rf /build-mc
-  fi
+#
+# get_mc_ver <version>
+#
+# build spigot-<version>.jar with BuildTools if it does not exist
+#
+# The build downloads a lot from other servers (Maven Central can answer
+# "429 Too Many Requests"), so failed builds are retried after a pause.
 
-  if [ -f $SPIGOT_HOME/spigot-$1.jar ]; then
-    echo "Successful build of spigot version $1"
-  else
-    mc_ver=$(readlink $SPIGOT_HOME/spigot.jar | grep -Po '(?<=spigot-).+(?=\.jar$)')
-    echo "BUILD FAILED: spigot version $1 failed (continue running version $mc_ver) "
-    exit 1
-  fi
+BUILD_DIR=/build-mc
+JAR=$SPIGOT_HOME/spigot-$1.jar
+RETRY_DELAYS=(60 120 240)    # seconds to wait before each new attempt
+
+build() {
+  rm -rf "$BUILD_DIR"
+  mkdir -p "$BUILD_DIR"
+  cd "$BUILD_DIR" || return 1
+  export HOME=$BUILD_DIR
+
+  wget https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar -O BuildTools.jar || return 1
+  git config --global --unset core.autocrlf
+  java -Xmx1024M -jar BuildTools.jar --rev "$1" || return 1
+  cp "$BUILD_DIR"/spigot-*.jar "$JAR"
+}
+
+# Maven remembers failed downloads and does not try them again,
+# remove those records but keep everything that was downloaded
+forget_failed_downloads() {
+  [ -d /root/.m2 ] || return 0
+  find /root/.m2 \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -delete
+}
+
+if [ ! -f "$JAR" ]; then
+  attempts=$((${#RETRY_DELAYS[@]} + 1))
+  for ((n = 1; n <= attempts; n++)); do
+    echo "Building spigot version ($1) jar file, be patient (attempt $n of $attempts)"
+    build "$1" && break
+    rm -f "$JAR"
+    if [ $n -lt $attempts ]; then
+      delay=${RETRY_DELAYS[n - 1]}
+      echo "Build attempt $n of $attempts failed, trying again in $delay seconds"
+      forget_failed_downloads
+      sleep "$delay"
+    fi
+  done
+  cd /
+  rm -rf "$BUILD_DIR"
+fi
+
+if [ -f "$JAR" ]; then
+  echo "Successful build of spigot version $1"
+else
+  echo "BUILD FAILED: spigot version $1 could not be built, see the errors above"
+  exit 1
+fi
