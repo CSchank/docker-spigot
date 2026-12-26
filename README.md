@@ -5,14 +5,14 @@
 
 **NOW works with Minecraft 26.x**
 
-The image now runs on Ubuntu 26.04 LTS and finds out by itself which java version each version of minecraft needs. If you already have a server running, please make a backup of your minecraft directory before you update.
+The image now runs on Ubuntu 26.04 LTS and finds out by itself which Java version each version of Minecraft needs. If you already have a server running, please make a backup of your minecraft directory before you update.
 
 Java bug on version 1.17 with 1 core add **-e OTHER_JAVA_OPS=-Djava.util.concurrent.ForkJoinPool.common.parallelism=1** as workaround
 
-This docker image builds and runs the spigot version of minecraft. 
+This Docker image builds and runs the Spigot version of minecraft. 
 
-If the spigot.jar is not found in the minecraft directory the system pulls down BuildTools and builds a new spigot.jar from the selected
-minecraft version, or the latest one if you have not selected any.
+If the spigot.jar is not found in the Minecraft directory the system pulls down BuildTools and builds a new spigot.jar from the selected
+Minecraft version, or the latest one if you have not selected any.
 
 Each time the container is started it checks for the file /minecraft/spigot.jar, if the file is missing a build of spigot.jar is started.
 
@@ -22,16 +22,16 @@ This started as a fork of [nimmis/docker-spigot](https://github.com/nimmis/docke
 
 What's new is
 
-- Support for the new minecraft version numbers, 26.1 and later
+- Support for the new Minecraft version numbers, 26.1 and later
 - Runs on both x64 (amd64) and 64-bit ARM (arm64) machines, like Apple Silicon and Raspberry Pi 4/5 with a 64-bit OS
 - Based on Ubuntu 26.04 LTS
-- Looks up the java version needed for each MC version, downloads it if needed
-- Tries again if a build of spigot fails, for example when a download server is busy
+- Looks up the Java version needed for each MC version, downloads it if needed
+- Tries again if a build of Spigot fails, for example when a download server is busy
 - Keeps the version you already have if a new one can't be built
 
-## Minecraft and java versions
+## Minecraft and Java versions
 
-You don't need to select a java version, the container does it for you. This is what will be used
+You don't need to select a Java version, the container does it for you. This is what will be used:
 
 | Minecraft | Java |
 |---|---|
@@ -132,7 +132,7 @@ Once the compilation completes the server will start and you will see something 
 
 you can then exit from the log with CTRL-C
 
-### if the build fails
+### If the build fails
 
 The build downloads a lot of files from other servers and sometimes one of them is busy. If a build fails it will
 wait a while and try again, up to 4 times. If it still doesn't work you will see
@@ -145,7 +145,7 @@ The container will keep the version it already had, if there was one. To try aga
 
 ### Selecting version to compile
 
-You can now change the minecraft version after you started the container the first time.
+You can now change the Minecraft version after you started the container the first time.
 
 #### defining version on first start
 
@@ -157,13 +157,13 @@ where &lt;version&gt; is the version you would like to use, to build it with ver
 
 	-e SPIGOT_VER=1.21.11
 
-to the docker run line.
+to the `docker run` line.
 
 If you already have a compiled version linked in the minecraft directory and want to keep using that one, leave the version empty
 
 	-e SPIGOT_VER=
 
-#### change version in a running container
+#### Change version in a running container
 
 There is a command to change minecraft version in a running container
 
@@ -171,25 +171,25 @@ There is a command to change minecraft version in a running container
 
 when the command is executed it will check if there is a compiled version already in the minecraft folder, if not it will build it.
 
-It first stops the running minecraft, changes java version if needed (download if missing), compiles a new spigot if needed and then starts minecraft again.
+It first stops the running minecraft, changes java version if needed (download if missing), compiles a new spigot if needed and then starts Minecraft again.
 
 The next time the container is started it will go back to the version in SPIGOT_VER (or latest if you didn't specify any). To keep the new version, create the container again with the new version in SPIGOT_VER.
 
 It is not recommended to downgrade version as the world-information is not backwards compatible.
 
-#### updating latest
+#### Updating latest
 
 When you use latest, spigot is built the first time and then the same file is used every time the container is started. To get a newer version make a backup of your minecraft directory, remove the old file and restart the container
 
 	docker exec spigot rm /minecraft/spigot-latest.jar
 	docker restart spigot
 
-#### versions available
+#### Versions available
 
 Please check
 the web page for [BuildTools](https://www.spigotmc.org/wiki/buildtools/#versions) to get the latest information. 
 
-### setup memory to use
+### Setup memory to use
 
 There are two environment variables to set maximum and initial memory for spigot.
 
@@ -253,7 +253,7 @@ and you will see the last 10 lines from the output, this is what you will see af
 
 It will continue to output everything from the console until you press CTRL-C 
 
-## sending commands to the server console
+## Sending commands to the server console
 
 You don't need to have an interactive container to be able to send commands to the console. To send
 a command to set the time to day you type
@@ -276,22 +276,22 @@ If this was the first command issued after a start the output should look like
 
 It will continue to output everything from the console until you press CTRL-C
 
-### using the minecraft op command 
+### Using the minecraft op command 
 
 To make yourself operator in the game use **mc_send** command, for example give the user **myuser** op use the command.
 
 	docker exec spigot mc_send op myuser
 
-### using the minecraft stop command
+### Using the minecraft stop command
 
-By default the minecraft server will automatically restart on a **stop** inside the minecraft application. You can override this behavior by using
+By default the Minecraft server will automatically restart on a **stop** inside the minecraft application. You can override this behavior by using
 
 	-e SPIGOT_AUTORESTART=no
 
 This will prevent the server automatically restarting and minecraft has to be started again with the **mc_start** command
 
 
-## starting and stopping the server
+## Starting and stopping the server
 
 To stop the server but not the container do
 
@@ -305,13 +305,13 @@ Finally to restart it do
 
 	docker exec spigot mc_restart
 
-## stopping the container
+## Stopping the container
 
 When the container is stopped with the command
 
 	docker stop spigot
 
-the spigot server is shutdown nicely with a console stop command to give it time to save everything before
+the Spigot server is shutdown nicely with a console stop command to give it time to save everything before
 stopping the container. If you look in the output from the server you will see something like
 
 	[13:01:51 INFO]: Stopping the server
@@ -324,20 +324,20 @@ stopping the container. If you look in the output from the server you will see s
 	[13:01:51 INFO]: Saving chunks for level 'world_nether'/Nether
 	[13:01:51 INFO]: Saving chunks for level 'world_the_end'/The End
 
-## Having the minecraft files on the host machine
+## Having the Minecraft files on the host machine
 
-If you delete the container all your files in minecraft will be gone. To save them where it's
+If you delete the container all your files in Minecraft will be gone. To save them where it's
 easier to edit and do a backup of the files you can attach a directory from the host machine
 (where you run the docker command) and attach it to the local file system in the container.
 The syntax for it is
 
 	-v /host/path/to/dir:/container/path/to/dir
 
-To attach the minecraft directory in the container to directory /home/nimmis/mc-srv you add
+To attach the Minecraft directory in the container to directory /home/nimmis/mc-srv you add
 
 	-v /home/nimmis/mc-srv:/minecraft
 
-### problems with external mounted volumes
+### Problems with external mounted volumes
 
 When a external volume is mounted the UID of the owner of the volume may not match the UID of the minecraft user (1000). This can result in problems with write/read access to the files. 
 
