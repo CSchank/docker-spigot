@@ -104,6 +104,13 @@ jobs:
             grep -q "$pattern" java.txt || { echo "Expected java $want"; exit 1; }
           fi
 
+      - name: Check minecraft user and services
+        run: |
+          # existing volumes are owned by UID 1000
+          [ "$(docker exec mc id -u minecraft)" = 1000 ] || { echo "minecraft is not UID 1000"; exit 1; }
+          docker exec mc supervisorctl status | tee services.txt
+          [ "$(grep -c RUNNING services.txt)" = 3 ] || { echo "Expected crond, spigot and syslog-ng to run"; exit 1; }
+
       - name: Check running version
         run: |
           docker exec mc readlink /minecraft/spigot.jar

@@ -1,4 +1,4 @@
-## Minecraft server SPIGOT on Ubuntu 20.04 with Java (Eclipse Adoptium) 8/11/16/17/18/20/21
+## Minecraft server SPIGOT on Ubuntu 26.04 with Java (Eclipse Adoptium) 8/16/17/21/25
 
 ![](https://img.shields.io/docker/pulls/nimmis/spigot?style=flat-square)
 
