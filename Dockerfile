@@ -19,12 +19,7 @@ ENV SPIGOT_HOME=/minecraft \
 ENV DEBIAN_FRONTEND=noninteractive
 
 # set default java environment variable
-ENV JAVA_VERSION_MAJOR=17 \
-    JAVA_VERSION_MINOR=0.1 \
-    JAVA_VERSION_UPDATE=12 \
-    JAVA_TYPE="" \
-    JAVA_OPT=hotspot \
-    JAVA_HOME=/usr/lib/jvm/default-jvm \
+ENV JAVA_HOME=/usr/lib/jvm/default-jvm \
     PATH=${PATH}:/usr/lib/jvm/default-jvm/bin/
 
 # add extra files needed
@@ -50,10 +45,8 @@ RUN apt-get update && \
     # get pgp key
     # create java directory
     mkdir -p /usr/lib/jvm/ && \
-    # download jdk and unpack in /usr/lib/jvm
-    curl -L https://github.com/adoptium/temurin${JAVA_VERSION_MAJOR}-binaries/releases/download/jdk-${JAVA_VERSION_MAJOR}.${JAVA_VERSION_MINOR}%2B${JAVA_VERSION_UPDATE}/OpenJDK${JAVA_VERSION_MAJOR}U-jdk_x64_linux_${JAVA_OPT}_${JAVA_VERSION_MAJOR}.${JAVA_VERSION_MINOR}_${JAVA_VERSION_UPDATE}.tar.gz | tar xz -C /usr/lib/jvm/ && \
-    # set compatible home path
-    ln -s /usr/lib/jvm/jdk-${JAVA_VERSION_MAJOR}.${JAVA_VERSION_MINOR}+${JAVA_VERSION_UPDATE} /usr/lib/jvm/default-jvm && \
+    # install default jdk for the platform the image is built for
+    /usr/local/bin/set_java_ver 17 && \
     ln -s /usr/lib/jvm/default-jvm/bin/java /usr/bin/java && \
     # remove apt cache from image
     apt-get clean all
