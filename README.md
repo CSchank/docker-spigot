@@ -3,29 +3,45 @@
 ![](https://img.shields.io/docker/pulls/nimmis/spigot?style=flat-square)
 
 
-**NOW works with Minecraft 1.20**
+**NOW works with Minecraft 26.x**
 
-This is a major change in logic to build the correct version of spigot so some combination of conditions may not compile correctly. Please make an issue so I can correct it. There will be another build shortly with another feature
+The image now runs on Ubuntu 26.04 LTS and finds out by itself which java version each version of minecraft needs. If you already have a server running, please make a backup of your minecraft directory before you update.
 
-Java bug on version 1.17 with 1 core add **-e OTHER_JAVA_OPTS=-Djava.util.concurrent.ForkJoinPool.common.parallelism=1** as workaround
+Java bug on version 1.17 with 1 core add **-e OTHER_JAVA_OPS=-Djava.util.concurrent.ForkJoinPool.common.parallelism=1** as workaround
 
 This docker image builds and runs the spigot version of minecraft. 
 
-If the spigot.jar is not found in the minecraft directory the system pulls down BuildTool and builds a new spigot.jar from the latest
-released minecraft.jar
+If the spigot.jar is not found in the minecraft directory the system pulls down BuildTools and builds a new spigot.jar from the selected
+minecraft version, or the latest one if you have not selected any.
 
-Each time the container is started the presence of the file /minecraft/spigot.jar, if the file is missing a build of spigot.jar is started.
+Each time the container is started it checks for the file /minecraft/spigot.jar, if the file is missing a build of spigot.jar is started.
 
-The spigot daemon is started with supervisord, see my Ubuntu container for a more detailed description of my implementation of an init-process in ubuntu, see [nimmis/ubuntu](https://hub.docker.com/r/nimmis/ubuntu/)
+The spigot daemon is started with supervisord, the init-process comes from the nimmis Ubuntu container, for a more detailed description of it see [nimmis/ubuntu](https://hub.docker.com/r/nimmis/ubuntu/)
+
+This is a fork of [nimmis/docker-spigot](https://github.com/nimmis/docker-spigot), all credit for the original goes to nimmis.
 
 What's new is
 
-- Possibility to change spigot versions i running containers
-- Detects version if mc-directory already has a precompiled version active
-- Adjust java version depending of MC version, downloads additional java version if needed
-- Runs on both x64 (amd64) and 64-bit ARM (arm64) machines
-- Support for Minecraft version 1.20
-- Support for legacy 1.8 (from 1.8.3) with java 8 (use on you own risk)
+- Support for the new minecraft version numbers, 26.1 and later
+- Runs on both x64 (amd64) and 64-bit ARM (arm64) machines, like Apple Silicon and Raspberry Pi 4/5 with a 64-bit OS
+- Based on Ubuntu 26.04 LTS
+- Looks up the java version needed for each MC version, downloads it if needed
+- Tries again if a build of spigot fails, for example when a download server is busy
+- Keeps the version you already have if a new one can't be built
+
+## Minecraft and java versions
+
+You don't need to select a java version, the container does it for you. This is what will be used
+
+| Minecraft | Java |
+|---|---|
+| 1.8 - 1.16 | 8 |
+| 1.17 | 16 |
+| 1.18 - 1.20.4 | 17 |
+| 1.20.5 - 1.21.x | 21 |
+| 26.x | 25 |
+
+These versions are tested on both x64 and ARM when the image is changed: 1.8.8, 1.12.2, 1.16.5, 1.17.1, 1.18.2, 1.20.4, 1.20.6, 1.21.11, 26.1 and latest. Other versions should work too, but the oldest ones are at your own risk.
 
 ## Why not a precompiled version of spigot is included
 
@@ -35,14 +51,17 @@ Due to legal reasons you can build it yourself but you can't redistribute the fi
 
 To run the latest stable version of this docker image run
 
-	docker run -d -p 25565:25565 -e EULA=true nimmis/spigot
+	docker run -d -p 25565:25565 -e EULA=true <dockerhub user>/spigot
+
+where &lt;dockerhub user&gt; is the Docker Hub user the image is published under. Docker selects the right image for
+your machine, the command is the same on x64 and ARM.
 
 the parameter
 
 	-e EULA=true
 
-The is because Mojang now requires the end user to access their EULA, located at
-https://account.mojang.com/documents/minecraft_eula, the be able to start the server.
+is because Mojang requires the end user to accept their EULA, located at
+https://aka.ms/MinecraftEULA, to be able to start the server.
 
 the parameter
 
@@ -58,14 +77,14 @@ number that's normally given to it, add a
 
 	--name spigot
 
-to the run command to give it the name minecraft, then you can start it easier with
+to the run command to give it the name spigot, then you can start it easier with
 
 	docker start spigot
 	docker stop spigot
 
 ## First time run
 
-This will take a couple of minutes depending on computer and network speed. It will pull down
+This will take somewhere between 3 and 10 minutes depending on computer and network speed. It will pull down
 the selected version on BuildTools and build a spigot.jar from the selected minecraft version.
 This is done in numerous steps so be patient. 
 
@@ -76,48 +95,53 @@ the name spigot)
 	*** open logfile
 	*** Run files in /etc/my_runonce/
 	*** Running /etc/my_runonce/00_dump_info.sh...
-	Build of nimmis/spigot:latest, date: 2021-12-06T12:54:26Z
-	Build of nimmis/ubuntu:20.04, date: 2021-07-04T09:06:36Z
+	Build of nimmis/spigot:latest, date: 2026-12-26T22:50:32Z
 	*** Running /etc/my_runonce/50_set_timezone...
 	timezone not set, trying to autodetect
-	external ip is 95.192.***.***
-	timezone should be Europe/Stockholm
-	setting timezone to Europe/Stockholm
+	external ip is 20.221.***.***
+	timezone should be America/Chicago
+	setting timezone to America/Chicago
 	*** Running /etc/my_runonce/90_autorestart...
 	*** Run files in /etc/my_runalways/
 	*** Running /etc/my_runalways/00_minecraft_owner...
-	missmatch between directory owner and minecraft user
-	Changed owner of minecraft to UID 0
 	*** Running /etc/my_runalways/10_set_mc_version...
 	*** Running /etc/my_runalways/50_do_build_spigot...
-	checking 1.18
-	  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-	                                 Dload  Upload   Total   Spent    Left  Speed
-	100  135k  100  135k    0     0   436k      0 --:--:-- --:--:-- --:--:--  434k
-	Setting version to 1.18
-	set java version to 17
-	Building spigot version (1.18) jar file, be patient
-
-
+	checking 26.1
+	Setting version to 26.1
+	Minecraft 26.1 uses java 25
+	Downloading JDK 25
+	set java version to 25
+	Building spigot version (26.1) jar file, be patient (attempt 1 of 4)
 
 Once the compilation completes the server will start and you will see something like
 
 	Success! Everything completed successfully. Copying final .jar files now.
-	Copying spigot-1.18-R0.1-SNAPSHOT-bootstrap.jar to /build-mc/./spigot-1.18.jar
-  	Saved as ./spigot-1.18.jar
-	Successfull build of spigot version 1.18
-	Setting 1.18 as current spigot version
+	Copying spigot-26.1.2-R0.1-SNAPSHOT-bootstrap.jar to /build-mc/spigot-26.1.2.jar
+	  - Saved as ./spigot-26.1.2.jar
+	Successful build of spigot version 26.1
+	Setting 26.1 as current spigot version
 	*** Running /etc/my_runalways/85_fix_startsh...
 	start.sh missing, creating link for /minecraft/start.sh
 	*** Running /etc/my_runalways/90_eula...
 	*** Booting supervisor daemon...
-	*** Supervisor started as PID 781
+	*** Supervisor started as PID 627
 	*** Started processes via Supervisor......
-	crond                            RUNNING   pid 783, uptime 0:00:04
-	spigot                           RUNNING   pid 784, uptime 0:00:04
-	syslog-ng                        RUNNING   pid 785, uptime 0:00:03
+	crond                            RUNNING   pid 628, uptime 0:00:04
+	spigot                           RUNNING   pid 629, uptime 0:00:04
+	syslog-ng                        RUNNING   pid 630, uptime 0:00:04
 
 you can then exit from the log with CTRL-C
+
+### if the build fails
+
+The build downloads a lot of files from other servers and sometimes one of them is busy. If a build fails it will
+wait a while and try again, up to 4 times. If it still doesn't work you will see
+
+	BUILD FAILED: spigot version 26.1 could not be built, see the errors above
+
+The container will keep the version it already had, if there was one. To try again restart the container
+
+	docker restart spigot
 
 ### Selecting version to compile
 
@@ -125,17 +149,19 @@ You can now change the minecraft version after you started the container the fir
 
 #### defining version on first start
 
-If you don't specify this parameter it will check the minecraft directory in the container to see if there is a previous compiled version linked. If so the container will use that version.
-
-If no version of spigot is linked (like first time) it will always compile the latest version but if you want a specific version you can specify it by adding
+If you don't specify a version the latest version will be used. If you want a specific version you can specify it by adding
 
 	-e SPIGOT_VER=<version>
 
-where <version> is the version you would like to use, to build it with version 1.18 add
+where &lt;version&gt; is the version you would like to use, to build it with version 1.21.11 add
 
-	-e SPIGOT_VER=1.18
+	-e SPIGOT_VER=1.21.11
 
 to the docker run line.
+
+If you already have a compiled version linked in the minecraft directory and want to keep using that one, leave the version empty
+
+	-e SPIGOT_VER=
 
 #### change version in a running container
 
@@ -147,7 +173,16 @@ when the command is executed it will check if there is a compiled version alread
 
 It first stops the running minecraft, changes java version if needed (download if missing), compiles a new spigot if needed and then starts minecraft again.
 
+The next time the container is started it will go back to the version in SPIGOT_VER (or latest if you didn't specify any). To keep the new version, create the container again with the new version in SPIGOT_VER.
+
 It is not recommended to downgrade version as the world-information is not backwards compatible.
+
+#### updating latest
+
+When you use latest, spigot is built the first time and then the same file is used every time the container is started. To get a newer version make a backup of your minecraft directory, remove the old file and restart the container
+
+	docker exec spigot rm /minecraft/spigot-latest.jar
+	docker restart spigot
 
 #### versions available
 
@@ -160,13 +195,13 @@ There are two environment variables to set maximum and initial memory for spigot
 
 #### MC_MAXMEM
 
-Sets the maximum memory to use <size>m for MB or <size>g for GB, defaulting to 1 GB. To set the maximum memory to 2 GB add this environment variable
+Sets the maximum memory to use &lt;size&gt;m for MB or &lt;size&gt;g for GB, defaulting to 1 GB. For a server with some players or plugins you will probably need more. To set the maximum memory to 2 GB add this environment variable
 
     -e MC_MAXMEM=2g
 
 #### MC_MINMEM
 
-Sets the initial memory reservation used, use <size>m for MB or <size>g for GB, if this parameter is not set, it is set to MC_MAXMEM. To set the initial size to 512 MB
+Sets the initial memory reservation used, use &lt;size&gt;m for MB or &lt;size&gt;g for GB, if this parameter is not set, it is set to MC_MAXMEM. To set the initial size to 512 MB
 
     -e MC_MINMEM=512m
 
@@ -189,6 +224,11 @@ Allows adding other Java options when starting minecraft
 
 	-e OTHER_JAVA_OPS=
 
+#### TIMEZONE
+
+If the container has access to internet it will try to find out your timezone. To set it yourself add
+
+	-e TIMEZONE=America/Toronto
 
 
 ## look at the last output from the spigot server
@@ -309,31 +349,53 @@ If you don't want to do this and want to manually set the UID of the minecraft u
 
 sets the minecraft user UID to 1132.
 
+This is useful on a NAS, where the files are often owned by another user. For example TrueNAS apps normally use UID 568.
+
 ## Other commands available to container
 
 The syntax is
 
-	docker exec -ti <spigot container name> <command> <paramaters>
+	docker exec -ti <spigot container name> <command> <parameters>
 
 ### command: get_mc_versions
 
-If you get minecraft version not found and it is a version released after to started the container the first time. You need to update the list of available versions, do 
-
-	docker exec -it <spigotverson> get_mc_versions
-
-and you should get an output simular to
+The container has a list of the released minecraft versions. If you select a version that is not in the list, the list is updated automatically, so normally you don't need to do this. To update it yourself do
 
 	docker exec -it spigot get_mc_versions
-	  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-	100  135k  100  135k    0     0   498k      0 --:--:-- --:--:-- --:--:--  498k
 
-and the versionlist is updated.
+There is no output if everything went well.
+
+### command: mc_status
+
+To see if the spigot server is running do
+
+	docker exec -it spigot mc_status
+
+## Building the image yourself
+
+Get the files from GitHub and build the image with
+
+	docker build -t spigot .
+
+then use **spigot** instead of **&lt;dockerhub user&gt;/spigot** in the commands above.
+
+### publishing with GitHub Actions
+
+There is a GitHub Action that builds the image for x64 and ARM and publishes it to Docker Hub every time something is
+added to the master branch. To use it in your own fork add these under Settings, Secrets and variables, Actions
+
+- the secret **DOCKERHUB_USERNAME**, your Docker Hub username
+- the secret **DOCKERHUB_TOKEN**, a Docker Hub access token with Read & Write access
+- the variable **DOCKERHUB_IMAGE**, if you want another name than &lt;dockerhub user&gt;/spigot
 
 ## Old versions news
 
+- Support for Minecraft version 1.20
+- Possibility to change spigot versions in running containers
+- Detects version if mc-directory already has a precompiled version active
+- Support for legacy 1.8 (from 1.8.3) with java 8 (use at your own risk)
 - Updated java version to 17 which is a LTS version
-- Adopt moved to Eclipe Foundation and changed name to Adoptium
+- Adopt moved to Eclipse Foundation and changed name to Adoptium
 - Updated java version to 16 to compile minecraft 1.17
 - Switched to Adopt OpenJDK
 - Fix for problem introduced during fall of 2017 for both Windows 10 and MacOS versions of docker, failed to build new versions of spigot 
