@@ -23,6 +23,7 @@ What's new is
 - Possibility to change spigot versions i running containers
 - Detects version if mc-directory already has a precompiled version active
 - Adjust java version depending of MC version, downloads additional java version if needed
+- Runs on both x64 (amd64) and 64-bit ARM (arm64) machines
 - Support for Minecraft version 1.20
 - Support for legacy 1.8 (from 1.8.3) with java 8 (use on you own risk)
 
