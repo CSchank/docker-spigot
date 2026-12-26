@@ -68,7 +68,7 @@ RUN sed -i '1s|/usr/bin/python\b|/usr/bin/python3|' /my_init /my_service && \
     # check that it can start
     /my_init --help > /dev/null && \
     # Make info file about this build
-    printf "Build of nimmis/spigot:latest, date: %s\n" "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" > /etc/BUILDS/spigot && \
+    printf "Build of cschank/spigot:latest, date: %s\n" "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" > /etc/BUILDS/spigot && \
     # install default jdk for the platform the image is built for
     mkdir -p /usr/lib/jvm && \
     /usr/local/bin/set_java_ver 17 && \

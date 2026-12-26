@@ -1,6 +1,6 @@
 ## Minecraft server SPIGOT on Ubuntu 26.04 with Java (Eclipse Adoptium) 8/16/17/21/25
 
-![](https://img.shields.io/docker/pulls/nimmis/spigot?style=flat-square)
+![](https://img.shields.io/docker/pulls/cschank/spigot?style=flat-square)
 
 
 **NOW works with Minecraft 26.x**
@@ -18,7 +18,7 @@ Each time the container is started it checks for the file /minecraft/spigot.jar,
 
 The spigot daemon is started with supervisord, the init-process comes from the nimmis Ubuntu container, for a more detailed description of it see [nimmis/ubuntu](https://hub.docker.com/r/nimmis/ubuntu/)
 
-This is a fork of [nimmis/docker-spigot](https://github.com/nimmis/docker-spigot), all credit for the original goes to nimmis.
+This started as a fork of [nimmis/docker-spigot](https://github.com/nimmis/docker-spigot) but has changed a lot since then, so please report problems [here](https://github.com/CSchank/docker-spigot/issues) and not to nimmis. All credit for the original goes to nimmis.
 
 What's new is
 
@@ -51,9 +51,9 @@ Due to legal reasons you can build it yourself but you can't redistribute the fi
 
 To run the latest stable version of this docker image run
 
-	docker run -d -p 25565:25565 -e EULA=true <dockerhub user>/spigot
+	docker run -d -p 25565:25565 -e EULA=true cschank/spigot
 
-where &lt;dockerhub user&gt; is the Docker Hub user the image is published under. Docker selects the right image for
+Docker selects the right image for
 your machine, the command is the same on x64 and ARM.
 
 the parameter
@@ -95,7 +95,7 @@ the name spigot)
 	*** open logfile
 	*** Run files in /etc/my_runonce/
 	*** Running /etc/my_runonce/00_dump_info.sh...
-	Build of nimmis/spigot:latest, date: 2026-12-26T22:50:32Z
+	Build of cschank/spigot:latest, date: 2026-12-26T22:50:32Z
 	*** Running /etc/my_runonce/50_set_timezone...
 	timezone not set, trying to autodetect
 	external ip is 20.221.***.***
@@ -377,7 +377,7 @@ Get the files from GitHub and build the image with
 
 	docker build -t spigot .
 
-then use **spigot** instead of **&lt;dockerhub user&gt;/spigot** in the commands above.
+then use **spigot** instead of **cschank/spigot** in the commands above.
 
 ### publishing with GitHub Actions
 
@@ -411,7 +411,7 @@ added to the master branch. To use it in your own fork add these under Settings,
 
 ## Issues
 
-If you have any problems with or questions about this image, please contact us by submitting a ticket through a [GitHub issue](https://github.com/nimmis/docker-spigot/issues "GitHub issue")
+If you have any problems with or questions about this image, please contact us by submitting a ticket through a [GitHub issue](https://github.com/CSchank/docker-spigot/issues "GitHub issue")
 
 1. Look to see if someone already filled the bug, if not add a new one.
 2. Add a good title and description with the following information.
